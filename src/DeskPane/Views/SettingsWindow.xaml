@@ -1,0 +1,385 @@
+<Window x:Class="DeskPane.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DeskPane 설정"
+        Width="680" Height="500"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <Style x:Key="NavButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#CCFFFFFF" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#18FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#334CC2FF" />
+                                <Setter Property="Foreground" Value="#FFFFFFFF" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="#16FFFFFF" />
+            <Setter Property="BorderBrush" Value="#22FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <Style x:Key="DarkTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#26000000" />
+            <Setter Property="Foreground" Value="#F2FFFFFF" />
+            <Setter Property="CaretBrush" Value="#FFFFFFFF" />
+            <Setter Property="BorderBrush" Value="#38FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Border CornerRadius="16" Background="#F01C1C1E" BorderBrush="#38FFFFFF" BorderThickness="1" Margin="10">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.55" />
+        </Border.Effect>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <Border Grid.Column="0" Background="#12FFFFFF" CornerRadius="15,0,0,15"
+                    BorderBrush="#1AFFFFFF" BorderThickness="0,0,1,0" Padding="12,18"
+                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="DeskPane" FontSize="16" FontWeight="SemiBold"
+                               Foreground="#F2FFFFFF" Margin="8,0,0,16" />
+
+                    <StackPanel DockPanel.Dock="Top">
+                        <RadioButton x:Name="NavAppearance" Style="{StaticResource NavButton}" Content="🎨  스타일" IsChecked="True" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavAutoSort" Style="{StaticResource NavButton}" Content="🗂  자동 분류" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavShortcuts" Style="{StaticResource NavButton}" Content="⌨  단축키 · Peek" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavGeneral" Style="{StaticResource NavButton}" Content="⚙  일반" Checked="Nav_Checked" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Content area -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Top drag header -->
+                <Border Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Padding="20,0">
+                    <Grid>
+                        <TextBlock x:Name="SectionTitle" Text="스타일" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="#F2FFFFFF" VerticalAlignment="Center" />
+                        <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Width="28" Height="28" Style="{StaticResource HeaderButton}"
+                                FontFamily="{StaticResource UiFont}" FontSize="12" Click="CloseButton_Click" />
+                    </Grid>
+                </Border>
+
+                <!-- Tab 1: Appearance -->
+                <ScrollViewer x:Name="PanelAppearance" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4,20,18">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="글래스 테마" Foreground="#F2FFFFFF" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <ComboBox x:Name="ThemeCombo" Height="32" SelectionChanged="ThemeCombo_SelectionChanged">
+                                    <ComboBoxItem Content="프로스트 글래스 (macOS 투명 유리)" Tag="FrostedGlass" />
+                                    <ComboBoxItem Content="다크 글래스 (macOS Dark)" Tag="DarkGlass" />
+                                    <ComboBoxItem Content="라이트 글래스 (macOS Light)" Tag="LightGlass" />
+                                    <ComboBoxItem Content="Windows 시스템 테마 연동" Tag="System" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="아이콘 크기" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="IconSizeValueText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="#A6FFFFFF" Text="46px" />
+                                </DockPanel>
+                                <Slider x:Name="IconSizeSlider" Minimum="28" Maximum="80" TickFrequency="2"
+                                        IsSnapToTickEnabled="True" ValueChanged="IconSizeSlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="유리 불투명도 (틴트 강도)" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="OpacityValueText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="#A6FFFFFF" Text="22%" />
+                                </DockPanel>
+                                <Slider x:Name="OpacitySlider" Minimum="5" Maximum="85" TickFrequency="1"
+                                        IsSnapToTickEnabled="True" ValueChanged="OpacitySlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="유리 흐림 강도 (프로스트 블러)" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="BlurRadiusValueText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="#A6FFFFFF" Text="10" />
+                                </DockPanel>
+                                <Slider x:Name="BlurRadiusSlider" Minimum="0" Maximum="24" TickFrequency="1"
+                                        IsSnapToTickEnabled="True" ValueChanged="BlurRadiusSlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="가장자리 볼록 왜곡 (렌즈 굴절)" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="RefractionValueText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="#A6FFFFFF" Text="72%" />
+                                </DockPanel>
+                                <Slider x:Name="RefractionSlider" Minimum="0" Maximum="100" TickFrequency="1"
+                                        IsSnapToTickEnabled="True" ValueChanged="RefractionSlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="모서리 둥글기 (라운디드 스퀘어)" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="RadiusValueText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="#A6FFFFFF" Text="22px" />
+                                </DockPanel>
+                                <Slider x:Name="RadiusSlider" Minimum="6" Maximum="28" TickFrequency="1"
+                                        IsSnapToTickEnabled="True" ValueChanged="RadiusSlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="라이브 월페이퍼 연동 (Lively / Wallpaper Engine)" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="LiveStatusText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                               Foreground="#7CE8FF" FontSize="11.5" Text="정적 배경화면" />
+                                </DockPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="135" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="LiveModeCombo" Grid.Column="0" Height="30" SelectionChanged="LiveModeCombo_SelectionChanged">
+                                        <ComboBoxItem Content="자동 감지 (추천)" Tag="Auto" />
+                                        <ComboBoxItem Content="항상 실시간 모드" Tag="AlwaysOn" />
+                                        <ComboBoxItem Content="끄기 (정적 배경 캐시)" Tag="Off" />
+                                    </ComboBox>
+                                    <ComboBox x:Name="LiveFpsCombo" Grid.Column="2" Height="30" SelectionChanged="LiveFpsCombo_SelectionChanged">
+                                        <ComboBoxItem Content="15 FPS (저전력)" Tag="15" />
+                                        <ComboBoxItem Content="30 FPS (균형)" Tag="30" />
+                                        <ComboBoxItem Content="60 FPS (부드러움)" Tag="60" />
+                                    </ComboBox>
+                                </Grid>
+                                <DockPanel>
+                                    <TextBlock Text="전체화면 게임·최대화 창에 가려지면 자동 절전(0% CPU)" Foreground="#A6FFFFFF"
+                                               FontSize="11" VerticalAlignment="Center" />
+                                    <Button Content="배경 다시 감지" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                            Style="{StaticResource DialogButton}" Height="26" MinWidth="92" Margin="8,0,0,0"
+                                            Click="RefreshWallpaper_Click" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <CheckBox x:Name="BlurCheck" Content="Windows 아크릴 블러 사용 (활성화 시 8px 네이티브 라운드 적용)"
+                                      Foreground="#F2FFFFFF" Checked="BlurCheck_Changed" Unchecked="BlurCheck_Changed" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Tab 2: Auto-Sort -->
+                <ScrollViewer x:Name="PanelAutoSort" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4,20,18" Visibility="Collapsed">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <CheckBox x:Name="AutoSortEnabledCheck" Content="실시간 자동 분류 사용 (새 파일 감지 시 자동 이동)"
+                                          Foreground="#F2FFFFFF" FontWeight="SemiBold"
+                                          Checked="AutoSortEnabled_Changed" Unchecked="AutoSortEnabled_Changed" />
+                                <TextBlock Text="감시 대상 폴더 (기본: 바탕화면)" Foreground="#A6FFFFFF" FontSize="11.5" Margin="0,10,0,4" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SourceFolderBox" Style="{StaticResource DarkTextBox}" IsReadOnly="True" />
+                                    <Button Grid.Column="1" Content="변경..." Style="{StaticResource DialogButton}"
+                                            Height="30" MinWidth="68" Click="PickSourceFolder_Click" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="지금 자동 분류 실행" Style="{StaticResource DialogButton}"
+                                            Background="#FF0067C0" Margin="0,0,8,0" Click="RunSortNow_Click" />
+                                    <Button Content="기본 프리셋 추가" Style="{StaticResource DialogButton}"
+                                            Margin="0" Click="AddPresets_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="SortStatusText" Foreground="#7CE8FF" FontSize="11.5" Margin="0,8,0,0" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Add new rule -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="새 규칙 추가" Foreground="#F2FFFFFF" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="규칙 이름" Foreground="#A6FFFFFF" FontSize="11" Margin="0,0,0,3" />
+                                        <TextBox x:Name="RuleNameBox" Style="{StaticResource DarkTextBox}" Text="이미지" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="확장자 (쉼표 구분)" Foreground="#A6FFFFFF" FontSize="11" Margin="0,0,0,3" />
+                                        <TextBox x:Name="RuleExtBox" Style="{StaticResource DarkTextBox}" Text=".png, .jpg, .webp" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="파일명 포함 (선택)" Foreground="#A6FFFFFF" FontSize="11" Margin="0,0,0,3" />
+                                        <TextBox x:Name="RuleKeywordBox" Style="{StaticResource DarkTextBox}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="이동할 대상 폴더" Foreground="#A6FFFFFF" FontSize="11" Margin="0,0,0,3" />
+                                        <TextBox x:Name="RuleTargetBox" Style="{StaticResource DarkTextBox}" IsReadOnly="True" />
+                                    </StackPanel>
+                                    <Button Grid.Column="3" Content="폴더..." VerticalAlignment="Bottom"
+                                            Style="{StaticResource DialogButton}" Height="30" MinWidth="60"
+                                            Click="PickRuleTarget_Click" />
+                                </Grid>
+                                <Button Content="+ 규칙 추가" HorizontalAlignment="Right"
+                                        Style="{StaticResource DialogButton}" Height="28" Click="AddRule_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Rules list -->
+                        <TextBlock Text="등록된 규칙 (위에서부터 우선 적용)" Foreground="#A6FFFFFF" FontSize="11.5" Margin="2,2,0,6" />
+                        <ItemsControl x:Name="RulesList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1"
+                                            CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                      Checked="RuleToggle_Changed" Unchecked="RuleToggle_Changed" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Name}" Foreground="#F2FFFFFF" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock Foreground="#A6FFFFFF" FontSize="11" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="조건: " />
+                                                    <Run Text="{Binding Extensions}" />
+                                                    <Run Text=" " />
+                                                    <Run Text="{Binding NameContains}" />
+                                                    <Run Text="  →  " />
+                                                    <Run Text="{Binding TargetFolder}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="삭제" Tag="{Binding}"
+                                                    Style="{StaticResource DialogButton}" Height="26" MinWidth="48"
+                                                    Click="DeleteRule_Click" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Tab 3: Shortcuts & Peek -->
+                <ScrollViewer x:Name="PanelShortcuts" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4,20,18" Visibility="Collapsed">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Quick-Hide (모든 박스 숨기기 / 보이기)" Foreground="#F2FFFFFF" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <TextBlock Text="예: Ctrl+Alt+H, Ctrl+Shift+H, Alt+H" Foreground="#A6FFFFFF" FontSize="11.5" Margin="0,0,0,8" />
+                                <TextBox x:Name="QuickHideHotkeyBox" Style="{StaticResource DarkTextBox}" Width="220" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Peek 오버레이 (작업 창 위로 박스 띄우기)" Foreground="#F2FFFFFF" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <TextBlock Text="어떤 앱을 쓰는 중에도 단축키를 누르면 박스만 최상단에 떠올라 파일을 바로 열거나 드래그할 수 있습니다. (Esc 또는 다시 누르면 복귀)"
+                                           Foreground="#A6FFFFFF" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <TextBox x:Name="PeekHotkeyBox" Style="{StaticResource DarkTextBox}" Width="220" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="단축키 적용" Style="{StaticResource DialogButton}" Background="#FF0067C0"
+                                    Margin="0" Click="ApplyHotkeys_Click" />
+                            <Button Content="지금 Peek 테스트" Style="{StaticResource DialogButton}"
+                                    Click="TestPeek_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="HotkeyStatusText" Margin="0,10,0,0" Foreground="#7CE8FF" FontSize="12" Visibility="Collapsed" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Tab 4: General -->
+                <ScrollViewer x:Name="PanelGeneral" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4,20,18" Visibility="Collapsed">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}">
+                            <CheckBox x:Name="AutostartCheck" Content="Windows 시작 시 DeskPane 자동 실행"
+                                      Foreground="#F2FFFFFF" Checked="AutostartCheck_Changed" Unchecked="AutostartCheck_Changed" />
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <CheckBox x:Name="ExplorerMenuCheck" Content="탐색기 폴더 우클릭 메뉴에 'DeskPane 바탕화면 패널로 추가' 표시"
+                                      Foreground="#F2FFFFFF" Checked="ExplorerMenuCheck_Changed" Unchecked="ExplorerMenuCheck_Changed" />
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <CheckBox x:Name="DoubleClickHideCheck" Content="바탕화면 빈 공간 더블클릭으로 모든 박스 숨기기 (Quick-Hide)"
+                                      Foreground="#F2FFFFFF" Checked="DoubleClickHide_Changed" Unchecked="DoubleClickHide_Changed" />
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="팁" Foreground="#F2FFFFFF" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <TextBlock Foreground="#A6FFFFFF" FontSize="12" TextWrapping="Wrap"
+                                           Text="• 박스 헤더 더블클릭: 제목 줄만 남기고 접기 (Roll-Up)&#x0a;• Alt 키를 누른 채 드래그: 자석 정렬 임시 해제&#x0a;• 트레이 아이콘 좌클릭: 모든 박스 즉시 숨기기/보이기" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

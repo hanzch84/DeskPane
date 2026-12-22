@@ -1,5 +1,7 @@
 # DeskPane
 
+**Lightweight, ad-free, 100% offline Windows desktop organizer with macOS Liquid Glass styling.**
+
 **가볍고 광고 없는 Windows 바탕화면 정리 앱 (macOS Liquid Glass 스타일)**
 
 Stardock Fences의 완성도 높은 워크플로우(Quick-Hide, Roll-Up, Peek, 자동 분류)와 Portals의 안전한 실제 폴더 포털 방식을 결합하고, 실제 배경화면을 실시간으로 굴절·블러하는 **볼록 리퀴드 글래스(Liquid Glass)** 디자인을 구현한 오픈소스 Windows 데스크톱 오거나이저입니다.
@@ -45,10 +47,11 @@ Stardock Fences의 완성도 높은 워크플로우(Quick-Hide, Roll-Up, Peek, �
 
 ---
 
-## 코드 서명 및 보안 정책
+## 코드 서명 및 보안 정책 (Code Signing & Privacy Policy)
 
-* 본 프로젝트는 100% 오픈소스(MIT)이며 광고·텔레메트리·외부 네트워크 통신이 전혀 없습니다. ([PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md))
-* 추후 오픈소스 코드 서명([SignPath.io](https://signpath.io) / SignPath Foundation) 및 Microsoft Store 등록을 통해 Windows 기본 신뢰 배포를 지원할 예정입니다.
+* Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+* All official release binaries are built exclusively via public [GitHub Actions](https://github.com/hanzch84/DeskPane/actions) from this repository.
+* DeskPane is 100% open-source (MIT) and operates completely offline with zero ads, zero telemetry, and no outbound network connections. ([SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md))
 
 ---
 

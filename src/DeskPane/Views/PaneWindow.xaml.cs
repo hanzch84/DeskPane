@@ -1542,8 +1542,8 @@ public partial class PaneWindow : Window
         var curRect = GetRect();
         var work = GetWorkArea(curRect);
         double iconSize = Math.Clamp(_manager.Config.Settings.IconSize, 28, 80);
-        double defaultTileW = (iconSize + 30.0) + 20.0; // StackPanel width + padding(12) + border(2) + margin(6)
-        double defaultTileH = iconSize + 6.0 + 32.0 + 22.0; // icon + margin + 2-line label + padding/border/margin
+        double defaultTileW = (iconSize + 30.0) + 18.0; // StackPanel width + padding(12) + border(2) + margin(4)
+        double defaultTileH = iconSize + 2.0 + 29.0 + 14.0; // icon + margin(2) + fixed 2-line label(29) + padding/border/margin
 
         double tileW = defaultTileW;
         var heights = new List<double>(_items.Count);

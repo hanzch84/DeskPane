@@ -91,8 +91,9 @@
                         </ListBox.ItemsPanel>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
-                                <Setter Property="Margin" Value="3" />
-                                <Setter Property="Padding" Value="6,8,6,6" />
+                                <Setter Property="Margin" Value="2" />
+                                <Setter Property="Padding" Value="6,5,6,3" />
+                                <Setter Property="VerticalContentAlignment" Value="Top" />
                                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                                 <Setter Property="ToolTip" Value="{Binding FileName}" />
                                 <Setter Property="ToolTipService.InitialShowDelay" Value="700" />
@@ -128,20 +129,22 @@
                                            Height="{DynamicResource PaneIconSize}"
                                            RenderOptions.BitmapScalingMode="Fant"
                                            SnapsToDevicePixels="True" />
-                                    <!-- Zero-shader crisp text shadow so AllowsTransparency never stalls on DropShadowEffect -->
-                                    <Grid Margin="0,6,0,0">
+                                    <!-- Tight 2px gap + fixed 2-line height so 1-line and 2-line rows keep identical vertical rhythm -->
+                                    <Grid Margin="0,2,0,0" Height="29">
                                         <TextBlock Text="{Binding Name}" Margin="0,1,0,-1"
                                                    Foreground="#78000000" FontSize="{DynamicResource PaneItemFontSize}"
                                                    TextAlignment="Center" TextWrapping="Wrap"
-                                                   TextTrimming="CharacterEllipsis" MaxHeight="32"
-                                                   LineHeight="15.5" LineStackingStrategy="BlockLineHeight"
+                                                   TextTrimming="CharacterEllipsis" MaxHeight="29"
+                                                   VerticalAlignment="Top"
+                                                   LineHeight="14.5" LineStackingStrategy="BlockLineHeight"
                                                    IsHitTestVisible="False" />
                                         <TextBlock Text="{Binding Name}"
                                                    Foreground="{DynamicResource PaneTextBrush}"
                                                    FontSize="{DynamicResource PaneItemFontSize}"
                                                    TextAlignment="Center" TextWrapping="Wrap"
-                                                   TextTrimming="CharacterEllipsis" MaxHeight="32"
-                                                   LineHeight="15.5" LineStackingStrategy="BlockLineHeight" />
+                                                   TextTrimming="CharacterEllipsis" MaxHeight="29"
+                                                   VerticalAlignment="Top"
+                                                   LineHeight="14.5" LineStackingStrategy="BlockLineHeight" />
                                     </Grid>
                                 </StackPanel>
                             </DataTemplate>

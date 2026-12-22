@@ -35,7 +35,7 @@
 
       <uap:VisualElements
         DisplayName="DeskPane"
-        Description="Lightweight, ad-free Windows desktop organizer with macOS Liquid Glass styling."
+        Description="Lightweight, ad-free Windows desktop organizer with refractive frosted glass panes."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

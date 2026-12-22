@@ -1,21 +1,21 @@
 # DeskPane
 
-**Lightweight, ad-free, 100% offline Windows desktop organizer with macOS Liquid Glass styling.**
+**Lightweight, ad-free, 100% offline Windows desktop organizer with refractive frosted glass panes.**
 
-**가볍고 광고 없는 Windows 바탕화면 정리 앱 (macOS Liquid Glass 스타일)**
+**가볍고 광고 없는 Windows 바탕화면 정리 앱 (프로스트 글래스 UI)**
 
-Stardock Fences의 완성도 높은 워크플로우(Quick-Hide, Roll-Up, Peek, 자동 분류)와 Portals의 안전한 실제 폴더 포털 방식을 결합하고, 실제 배경화면을 실시간으로 굴절·블러하는 **볼록 리퀴드 글래스(Liquid Glass)** 디자인을 구현한 오픈소스 Windows 데스크톱 오거나이저입니다.
+실제 로컬 폴더를 바탕화면의 투명한 라운디드 글래스 패널로 깔끔하게 정리하고, 빠른 숨기기(Quick-Hide)·접기(Roll-Up)·오버레이(Peek)·자동 분류·실시간 배경 굴절 효과를 제공하는 오픈소스 Windows 데스크톱 오거나이저입니다.
 
 ---
 
 ## 주요 기능
 
-* **볼록 리퀴드 글래스 UI (1:1 네이티브 해상도)**
+* **볼록 프로스트 글래스 UI (1:1 네이티브 해상도)**
   * 실제 바탕화면(울트라와이드·멀티 모니터 포함)을 1:1 캡처해 SDF 기반 **가장자리 볼록 렌즈 굴절 + 색수차 + Fresnel 유리 테두리 + 프로스트 블러**를 렌더링합니다.
   * 단일/그룹 드래그 시 `UpdateLayeredWindow` 원자적 합성으로 떨림과 화질 저하 없이 부드럽게 이동합니다.
   * **프로스트 / 다크 / 라이트 글래스 / 시스템 연동** 테마, 불투명도, 흐림 강도, 굴절 강도, 모서리 둥글기(6~28px), 아이콘 크기(28~80px)를 실시간 조절할 수 있습니다.
-* **라이브 월페이퍼 실시간 대응 (Lively Wallpaper / Wallpaper Engine)**
-  * `WorkerW` 아래 붙은 라이브 월페이퍼(WebView2 HTML/WebGL, mpv 등)를 자동 감지해 실시간으로 유리 굴절/블러를 반영합니다(15 / 30 / 60 FPS 선택 가능).
+* **라이브 월페이퍼 실시간 대응**
+  * `WorkerW` 아래 붙은 라이브 월페이퍼 창(HTML/WebGL, 동영상 월페이퍼 등)을 자동 감지해 실시간으로 유리 굴절/블러를 반영합니다(15 / 30 / 60 FPS 선택 가능).
   * 최대화 창이나 전체화면 게임이 패널을 가리면 자동으로 절전(0% CPU) 상태로 전환됩니다.
 * **실제 폴더 포털 & Windows 셸 완벽 통합**
   * 실제 로컬 폴더와 실시간 동기화(`FileSystemWatcher`), 네이티브 우클릭 메뉴(`IContextMenu`), 양방향 드래그 앤 드롭, `Ctrl+C/X/V`, `F2`, `Del` 지원.

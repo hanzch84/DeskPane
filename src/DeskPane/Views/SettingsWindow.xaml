@@ -108,9 +108,9 @@
                             <StackPanel>
                                 <TextBlock Text="글래스 테마" Foreground="#F2FFFFFF" FontWeight="SemiBold" Margin="0,0,0,8" />
                                 <ComboBox x:Name="ThemeCombo" Height="32" SelectionChanged="ThemeCombo_SelectionChanged">
-                                    <ComboBoxItem Content="프로스트 글래스 (macOS 투명 유리)" Tag="FrostedGlass" />
-                                    <ComboBoxItem Content="다크 글래스 (macOS Dark)" Tag="DarkGlass" />
-                                    <ComboBoxItem Content="라이트 글래스 (macOS Light)" Tag="LightGlass" />
+                                    <ComboBoxItem Content="프로스트 글래스 (투명 유리)" Tag="FrostedGlass" />
+                                    <ComboBoxItem Content="다크 글래스" Tag="DarkGlass" />
+                                    <ComboBoxItem Content="라이트 글래스" Tag="LightGlass" />
                                     <ComboBoxItem Content="Windows 시스템 테마 연동" Tag="System" />
                                 </ComboBox>
                             </StackPanel>
@@ -179,7 +179,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="라이브 월페이퍼 연동 (Lively / Wallpaper Engine)" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
+                                    <TextBlock Text="라이브 월페이퍼 실시간 연동" Foreground="#F2FFFFFF" FontWeight="SemiBold" />
                                     <TextBlock x:Name="LiveStatusText" DockPanel.Dock="Right" HorizontalAlignment="Right"
                                                Foreground="#7CE8FF" FontSize="11.5" Text="정적 배경화면" />
                                 </DockPanel>

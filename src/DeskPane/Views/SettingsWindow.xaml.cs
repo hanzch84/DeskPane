@@ -80,8 +80,17 @@ public partial class SettingsWindow : Window
         PeekHotkeyBox.Text = s.PeekHotkey;
 
         // General
-        AutostartCheck.IsChecked = Autostart.IsEnabled;
-        ExplorerMenuCheck.IsChecked = s.ExplorerContextMenu && DeskPane.Interop.ShellRegistration.IsContextMenuRegistered;
+        if (DeskPane.Interop.ShellRegistration.IsPackagedMsix)
+        {
+            AutostartCheck.Content = "Windows 시작 앱 설정 열기 (Microsoft Store 버전은 Windows 설정에서 관리)";
+            AutostartCheck.IsChecked = false;
+            ExplorerMenuCheck.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            AutostartCheck.IsChecked = Autostart.IsEnabled;
+            ExplorerMenuCheck.IsChecked = s.ExplorerContextMenu && DeskPane.Interop.ShellRegistration.IsContextMenuRegistered;
+        }
         DoubleClickHideCheck.IsChecked = s.QuickHideOnDesktopDoubleClick;
     }
 
@@ -372,7 +381,23 @@ public partial class SettingsWindow : Window
 
     private void AutostartCheck_Changed(object sender, RoutedEventArgs e)
     {
-        if (!_loading) Autostart.Set(AutostartCheck.IsChecked == true);
+        if (_loading) return;
+        if (DeskPane.Interop.ShellRegistration.IsPackagedMsix)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:startupapps")
+                {
+                    UseShellExecute = true,
+                });
+            }
+            catch { }
+            _loading = true;
+            AutostartCheck.IsChecked = false;
+            _loading = false;
+            return;
+        }
+        Autostart.Set(AutostartCheck.IsChecked == true);
     }
 
     private void ExplorerMenuCheck_Changed(object sender, RoutedEventArgs e)

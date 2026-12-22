@@ -47,11 +47,11 @@ Stardock Fences의 완성도 높은 워크플로우(Quick-Hide, Roll-Up, Peek, �
 
 ---
 
-## 코드 서명 및 보안 정책 (Code Signing & Privacy Policy)
+## 보안 및 배포 정책 (Security & Distribution)
 
-* Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-* All official release binaries are built exclusively via public [GitHub Actions](https://github.com/hanzch84/DeskPane/actions) from this repository.
+* All official release binaries are built exclusively via public [GitHub Actions](https://github.com/hanzch84/DeskPane/actions) from this repository with SHA-256 checksums (`SHA256SUMS.txt`).
 * DeskPane is 100% open-source (MIT) and operates completely offline with zero ads, zero telemetry, and no outbound network connections. ([SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md))
+* Microsoft Store (MSIX) submission is in progress to provide Microsoft-signed installation with automatic updates.
 
 ---
 

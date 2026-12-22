@@ -1,0 +1,75 @@
+name: Build MSIX (Microsoft Store)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '4-part MSIX version (e.g. 0.1.2.0)'
+        required: true
+        default: '0.1.2.0'
+
+jobs:
+  build-msix:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run Unit Tests
+        run: dotnet test tests/DeskPane.Tests/DeskPane.Tests.csproj -c Release --nologo
+
+      - name: Publish Self-Contained App for MSIX
+        run: >
+          dotnet publish src/DeskPane/DeskPane.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=false
+          -p:DebugType=None -p:DebugSymbols=false
+          -o msix-stage --nologo
+
+      - name: Stage AppxManifest and Store Assets
+        shell: pwsh
+        env:
+          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+          MSIX_VERSION: ${{ inputs.version }}
+        run: |
+          $idName = if ($env:MSSTORE_IDENTITY_NAME) { $env:MSSTORE_IDENTITY_NAME } else { 'hanzch84.DeskPane' }
+          $pub    = if ($env:MSSTORE_PUBLISHER) { $env:MSSTORE_PUBLISHER } else { 'CN=00000000-0000-0000-0000-000000000000' }
+          $pubDisp = if ($env:MSSTORE_PUBLISHER_DISPLAY_NAME) { $env:MSSTORE_PUBLISHER_DISPLAY_NAME } else { 'hanzch84' }
+          $ver    = if ($env:MSIX_VERSION) { $env:MSIX_VERSION } else { '0.1.2.0' }
+
+          $manifest = Get-Content packaging/msix/AppxManifest.xml -Raw -Encoding utf8
+          $manifest = $manifest.Replace('__IDENTITY_NAME__', $idName)
+          $manifest = $manifest.Replace('__PUBLISHER__', $pub)
+          $manifest = $manifest.Replace('__PUBLISHER_DISPLAY_NAME__', $pubDisp)
+          $manifest = $manifest.Replace('__VERSION__', $ver)
+          $manifest | Out-File -FilePath msix-stage/AppxManifest.xml -Encoding utf8NoBOM
+
+          New-Item -ItemType Directory -Force -Path msix-stage/Assets | Out-Null
+          Copy-Item packaging/msix/Assets/*.png msix-stage/Assets/
+          Remove-Item -ErrorAction SilentlyContinue msix-stage/Assets/StoreListing-300x300.png
+
+      - name: Pack MSIX via Windows SDK makeappx.exe
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx) { throw "makeappx.exe not found in Windows SDK" }
+          Write-Host "Using $($makeappx.FullName)"
+          New-Item -ItemType Directory -Force -Path msix-out | Out-Null
+          & $makeappx.FullName pack /d msix-stage /p "msix-out/DeskPane-x64-${{ inputs.version }}.msix" /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem msix-out
+
+      - name: Upload MSIX Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeskPane-MSIX-${{ inputs.version }}
+          path: msix-out/*.msix

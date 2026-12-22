@@ -31,10 +31,31 @@ internal static class ShellRegistration
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, ref COPYDATASTRUCT lParam);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetCurrentPackageFullName(ref int packageFullNameLength, IntPtr packageFullName);
+
+    /// <summary>True when running inside an MSIX / Microsoft Store package.</summary>
+    public static bool IsPackagedMsix { get; } = DetectPackagedMsix();
+
+    private static bool DetectPackagedMsix()
+    {
+        try
+        {
+            int len = 0;
+            const int APPMODEL_ERROR_NO_PACKAGE = 15700;
+            return GetCurrentPackageFullName(ref len, IntPtr.Zero) != APPMODEL_ERROR_NO_PACKAGE;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public static bool IsContextMenuRegistered
     {
         get
         {
+            if (IsPackagedMsix) return false;
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(FolderKey);
@@ -49,6 +70,7 @@ internal static class ShellRegistration
 
     public static void SetContextMenu(bool enabled)
     {
+        if (IsPackagedMsix) return;
         try
         {
             if (enabled)

@@ -178,6 +178,7 @@ public partial class PaneWindow : Window
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
+        ApplyAppearance();
         foreach (var item in _items) LoadIcon(item);
     }
 
@@ -649,6 +650,32 @@ public partial class PaneWindow : Window
         SetRect(r);
     }
 
+    /// <summary>Returns the pane's expanded rect (using Config.Height when rolled up).</summary>
+    public Rect32 GetExpandedRect()
+    {
+        var r = GetRect();
+        int h = Config.RolledUp && Config.Height > HeaderPx ? Config.Height : r.Height;
+        return new Rect32(r.Left, r.Top, r.Right, r.Top + h);
+    }
+
+    /// <summary>Applies a layout rect from a per-resolution snapshot or group fit without clobbering other snapshots.</summary>
+    public void ApplyDisplayLayout(Rect32 expandedRect)
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        Config.X = expandedRect.Left;
+        Config.Y = expandedRect.Top;
+        Config.Width = expandedRect.Width;
+        Config.Height = expandedRect.Height;
+
+        int actualH = Config.RolledUp && !_tempExpanded ? HeaderPx : expandedRect.Height;
+        var applied = new Rect32(expandedRect.Left, expandedRect.Top, expandedRect.Right, expandedRect.Top + actualH);
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        Left = applied.Left / dpi.DpiScaleX;
+        Top = applied.Top / dpi.DpiScaleY;
+        SetRect(applied);
+    }
+
     /// <summary>Moves the pane back onto a monitor if a display was disconnected.</summary>
     public void EnsureOnScreen()
     {
@@ -659,6 +686,18 @@ public partial class PaneWindow : Window
         var target = _manager.SuggestRect();
         SetRect(new Rect32(target.Left, target.Top, target.Left + r.Width, target.Top + r.Height));
         SaveGeometry();
+    }
+
+    public bool IsFullyOnSomeMonitor()
+    {
+        if (_hwnd == IntPtr.Zero) return true;
+        var r = GetExpandedRect();
+        var mon = MonitorFromPoint(new POINT { X = r.Left + r.Width / 2, Y = r.Top + 8 }, MONITOR_DEFAULTTONULL);
+        if (mon == IntPtr.Zero) return false;
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(mon, ref mi)) return false;
+        return r.Left >= mi.rcWork.Left && r.Top >= mi.rcWork.Top
+            && r.Right <= mi.rcWork.Right && r.Bottom <= mi.rcWork.Bottom;
     }
 
     private static bool IsHeaderOnScreen(Rect32 r)
@@ -674,6 +713,7 @@ public partial class PaneWindow : Window
         Config.Y = r.Top;
         Config.Width = r.Width;
         if (!Config.RolledUp) Config.Height = r.Height;
+        _manager.RecordCurrentLayoutSnapshot();
         _manager.RequestSave();
     }
 

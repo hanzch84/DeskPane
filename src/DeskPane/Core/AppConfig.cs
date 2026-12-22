@@ -12,6 +12,18 @@ public sealed class AppConfig
     public AppSettings Settings { get; set; } = new();
     public List<PaneConfig> Panes { get; set; } = new();
     public List<AutoSortRule> AutoSortRules { get; set; } = new();
+
+    /// <summary>Per-display-topology layout snapshots (key = e.g. "0,0,5120,1440") so resolution switches restore cleanly.</summary>
+    public Dictionary<string, List<PaneLayoutEntry>> LayoutSnapshots { get; set; } = new();
+}
+
+public sealed class PaneLayoutEntry
+{
+    public string PaneId { get; set; } = string.Empty;
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
@@ -150,6 +162,7 @@ public static class ConfigStore
                 cfg.Settings ??= new AppSettings();
                 cfg.Panes ??= new List<PaneConfig>();
                 cfg.AutoSortRules ??= new List<AutoSortRule>();
+                cfg.LayoutSnapshots ??= new Dictionary<string, List<PaneLayoutEntry>>();
                 if (cfg.Version < 3)
                 {
                     cfg.Version = 3;

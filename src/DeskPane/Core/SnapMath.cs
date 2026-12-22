@@ -296,4 +296,62 @@ public static class GroupLayoutMath
         }
         return result;
     }
+
+    /// <summary>
+    /// Adapts a set of panes to a new monitor work area when switching to an unseen resolution.
+    /// Translates the entire cluster rigidly whenever it fits (preserving exact relative gaps with zero overlap),
+    /// and clamps individual panes only if the cluster exceeds the new screen dimensions.
+    /// </summary>
+    public static List<Rect32> FitPanesIntoWorkArea(IReadOnlyList<Rect32> rects, Rect32 work, int margin = 12)
+    {
+        var result = new List<Rect32>(rects.Count);
+        if (rects.Count == 0) return result;
+
+        var bounds = BoundingBox(rects);
+        int safeLeft = work.Left + margin;
+        int safeTop = work.Top + margin;
+        int safeRight = Math.Max(safeLeft + 100, work.Right - margin);
+        int safeBottom = Math.Max(safeTop + 80, work.Bottom - margin);
+        int safeW = safeRight - safeLeft;
+        int safeH = safeBottom - safeTop;
+
+        // 1) Compute a rigid group translation that brings the bounding box into the work area.
+        int dx = 0, dy = 0;
+        if (bounds.Width <= safeW)
+        {
+            if (bounds.Left < safeLeft) dx = safeLeft - bounds.Left;
+            else if (bounds.Right > safeRight) dx = safeRight - bounds.Right;
+        }
+        else
+        {
+            dx = safeLeft - bounds.Left;
+        }
+
+        if (bounds.Height <= safeH)
+        {
+            if (bounds.Top < safeTop) dy = safeTop - bounds.Top;
+            else if (bounds.Bottom > safeBottom) dy = safeBottom - bounds.Bottom;
+        }
+        else
+        {
+            dy = safeTop - bounds.Top;
+        }
+
+        // 2) Apply rigid translation, and only clamp individual panes if the group was larger than the screen.
+        foreach (var r in rects)
+        {
+            int w = Math.Min(r.Width, safeW);
+            int h = Math.Min(r.Height, safeH);
+            int x = r.Left + dx;
+            int y = r.Top + dy;
+
+            if (x < safeLeft) x = safeLeft;
+            if (x + w > safeRight) x = Math.Max(safeLeft, safeRight - w);
+            if (y < safeTop) y = safeTop;
+            if (y + h > safeBottom) y = Math.Max(safeTop, safeBottom - h);
+
+            result.Add(new Rect32(x, y, x + w, y + h));
+        }
+        return result;
+    }
 }

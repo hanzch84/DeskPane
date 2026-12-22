@@ -36,6 +36,7 @@ internal sealed class PaneManager
     private int _healthTickCount;
     private IntPtr _lastLiveHwnd;
     private string _lastStaticStamp = string.Empty;
+    private string _currentDisplayKey = string.Empty;
     private volatile IReadOnlyList<Rect32> _livePaneRects = Array.Empty<Rect32>();
     private volatile IntPtr[] _livePaneHwnds = Array.Empty<IntPtr>();
 
@@ -64,11 +65,11 @@ internal sealed class PaneManager
             CheckWallpaperTransitions();
         };
 
-        _displayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _displayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
         _displayTimer.Tick += (_, _) =>
         {
             _displayTimer.Stop();
-            foreach (var w in _windows.ToList()) w.EnsureOnScreen();
+            ApplyDisplayChange();
         };
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
@@ -81,11 +82,14 @@ internal sealed class PaneManager
         _healthTimer.Start();
         _autoSort.Reload();
         StartThemeWatcher();
+        _currentDisplayKey = GetDisplayTopologyKey();
+        if (!string.IsNullOrEmpty(_currentDisplayKey) && !Config.LayoutSnapshots.ContainsKey(_currentDisplayKey))
+            RecordCurrentLayoutSnapshot();
         _lastStaticStamp = LiquidGlassRenderer.GetStaticWallpaperStamp();
         LiquidGlassRenderer.Instance.DetectLiveWallpaper(out _);
         _lastLiveHwnd = LiquidGlassRenderer.Instance.LiveWallpaperHwnd;
         SyncLiveWallpaperLoop();
-        Log.Info($"Started with {Config.Panes.Count} pane(s)");
+        Log.Info($"Started with {Config.Panes.Count} pane(s) on display '{_currentDisplayKey}'");
     }
 
     private void CreateDefaultPanes()
@@ -149,12 +153,84 @@ internal sealed class PaneManager
         }
     }
 
-    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => OnDisplayChanged();
+
+    public void OnDisplayChanged() =>
         System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             _displayTimer.Stop();
             _displayTimer.Start();
         });
+
+    public void RecordCurrentLayoutSnapshot()
+    {
+        if (string.IsNullOrEmpty(_currentDisplayKey) || _windows.Count == 0) return;
+        var entries = new List<PaneLayoutEntry>(_windows.Count);
+        foreach (var w in _windows)
+        {
+            var r = w.GetExpandedRect();
+            entries.Add(new PaneLayoutEntry
+            {
+                PaneId = w.Config.Id,
+                X = r.Left,
+                Y = r.Top,
+                Width = r.Width,
+                Height = r.Height,
+            });
+        }
+        Config.LayoutSnapshots[_currentDisplayKey] = entries;
+    }
+
+    private void ApplyDisplayChange()
+    {
+        if (IsShuttingDown) return;
+
+        string newKey = GetDisplayTopologyKey();
+        bool topologyChanged = !string.IsNullOrEmpty(newKey)
+            && !string.Equals(newKey, _currentDisplayKey, StringComparison.Ordinal);
+
+        if (topologyChanged)
+        {
+            Log.Info($"Display topology changed: '{_currentDisplayKey}' -> '{newKey}'");
+            _currentDisplayKey = newKey;
+
+            var panes = _windows.ToList();
+            if (panes.Count > 0)
+            {
+                if (Config.LayoutSnapshots.TryGetValue(newKey, out var snapshot) && snapshot.Count > 0)
+                {
+                    // Restore exact remembered layout for this resolution!
+                    var byId = snapshot.ToDictionary(s => s.PaneId, StringComparer.OrdinalIgnoreCase);
+                    foreach (var w in panes)
+                    {
+                        if (byId.TryGetValue(w.Config.Id, out var e) && e.Width >= 100 && e.Height >= 32)
+                            w.ApplyDisplayLayout(new Rect32(e.X, e.Y, e.X + e.Width, e.Y + e.Height));
+                    }
+                }
+                else if (panes.Any(w => !w.IsFullyOnSomeMonitor()))
+                {
+                    // Unseen resolution: shift all panes together as a rigid block (zero overlap!)
+                    // without overwriting the previous resolution's saved snapshot.
+                    var (work, scale) = GetPrimaryWorkArea();
+                    var currentRects = panes.Select(w => w.GetExpandedRect()).ToList();
+                    var fitted = GroupLayoutMath.FitPanesIntoWorkArea(currentRects, work.ToRect32(), (int)Math.Round(16 * scale));
+                    for (int i = 0; i < panes.Count; i++)
+                        panes[i].ApplyDisplayLayout(fitted[i]);
+                }
+                RequestSave();
+            }
+        }
+
+        // Re-attach to desktop & recapture wallpaper at the new resolution immediately + follow Windows redraw.
+        LiquidGlassRenderer.Instance.InvalidateWallpaper();
+        UpdateLivePaneSnapshot();
+        foreach (var w in _windows.ToList())
+        {
+            w.Reattach();
+            w.ApplyAppearance();
+        }
+        TriggerWallpaperTransitionBurst();
+    }
 
     private void StartThemeWatcher()
     {
@@ -260,6 +336,15 @@ internal sealed class PaneManager
     private void CheckWallpaperTransitions()
     {
         if (Volatile.Read(ref _dragPauseCount) > 0) return;
+
+        // Also catch resolution/display topology changes even if a display driver skipped WM_DISPLAYCHANGE.
+        string curDisplayKey = GetDisplayTopologyKey();
+        if (!string.IsNullOrEmpty(curDisplayKey) && !string.IsNullOrEmpty(_currentDisplayKey)
+            && !string.Equals(curDisplayKey, _currentDisplayKey, StringComparison.Ordinal))
+        {
+            ApplyDisplayChange();
+            return;
+        }
 
         LiquidGlassRenderer.Instance.DetectLiveWallpaper(out _);
         IntPtr curLiveHwnd = LiquidGlassRenderer.Instance.LiveWallpaperHwnd;

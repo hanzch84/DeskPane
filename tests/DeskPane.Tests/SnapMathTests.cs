@@ -104,4 +104,26 @@ public class SnapMathTests
         Assert.Equal(0, stacked[1].Index);
         Assert.Equal(new Rect32(100, 208, 300, 308), stacked[1].Rect);
     }
+
+    [Fact]
+    public void GroupLayoutMath_FitPanesIntoWorkArea_PreservesRelativeSpacingWithoutOverlap()
+    {
+        // Two panes centered on a 5120x1440 ultrawide with an 8px horizontal gap
+        var panes = new[]
+        {
+            new Rect32(2382, 357, 2929, 673), // width 547, height 316
+            new Rect32(2937, 357, 3354, 673), // width 417, height 316 (8px right of pane 0)
+        };
+        // Switch down to a 2560x1400 work area: total width 972 easily fits, so both shift left rigidly!
+        var smallerWork = new Rect32(0, 0, 2560, 1400);
+        var fitted = GroupLayoutMath.FitPanesIntoWorkArea(panes, smallerWork, margin: 16);
+
+        Assert.Equal(2, fitted.Count);
+        // Exact 8px relative gap and exact widths preserved (zero overlap!)
+        Assert.Equal(8, fitted[1].Left - fitted[0].Right);
+        Assert.Equal(547, fitted[0].Width);
+        Assert.Equal(417, fitted[1].Width);
+        Assert.True(fitted[0].Left >= 16);
+        Assert.True(fitted[1].Right <= 2544);
+    }
 }

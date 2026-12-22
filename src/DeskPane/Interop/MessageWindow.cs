@@ -18,6 +18,7 @@ internal sealed class MessageWindow : IDisposable
     private const int HotKeyPeekId = 2;
     private const int HotKeyPeekEscId = 3;
     private const int WM_SETTINGCHANGE = 0x001A;
+    private const int WM_DISPLAYCHANGE = 0x007E;
     private const int SPI_SETDESKWALLPAPER = 0x0014;
     private const int WS_POPUP = unchecked((int)0x80000000);
     private const int WS_EX_TOOLWINDOW = 0x80;
@@ -33,6 +34,7 @@ internal sealed class MessageWindow : IDisposable
     public event Action? PeekEscapePressed;
     public event Action? ExplorerRestarted;
     public event Action? WallpaperChanged;
+    public event Action? DisplayChanged;
     public event Action<string>? AddPaneRequested;
 
     public IntPtr Handle => _source.Handle;
@@ -115,6 +117,10 @@ internal sealed class MessageWindow : IDisposable
                     return new IntPtr(1);
                 }
             }
+        }
+        else if (msg == WM_DISPLAYCHANGE)
+        {
+            DisplayChanged?.Invoke();
         }
         else if (msg == WM_SETTINGCHANGE && wParam.ToInt32() == SPI_SETDESKWALLPAPER)
         {

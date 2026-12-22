@@ -123,6 +123,7 @@ internal static class NativeMethods
     }
 
     public delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+    public delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref RECT lprcMonitor, IntPtr dwData);
     public delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -283,6 +284,28 @@ internal static class NativeMethods
     }
 
     /// <summary>Work area and DPI scale of the primary monitor.</summary>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);
+
+    /// <summary>Returns a stable key representing the current monitor geometry and DPI (e.g. "0,0,5120,1440@120").</summary>
+    public static string GetDisplayTopologyKey()
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref RECT _, IntPtr _) =>
+        {
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (GetMonitorInfo(hMon, ref mi))
+            {
+                uint dpi = GetDpiForMonitor(hMon, 0, out var dpiX, out _) == 0 ? dpiX : 96u;
+                parts.Add($"{mi.rcMonitor.Left},{mi.rcMonitor.Top},{mi.rcMonitor.Width},{mi.rcMonitor.Height}@{dpi}");
+            }
+            return true;
+        }, IntPtr.Zero);
+        parts.Sort(StringComparer.Ordinal);
+        return string.Join(";", parts);
+    }
+
     public static (RECT Work, double Scale) GetPrimaryWorkArea()
     {
         var mon = MonitorFromPoint(new POINT(), MONITOR_DEFAULTTOPRIMARY);

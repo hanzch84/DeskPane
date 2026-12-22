@@ -62,6 +62,7 @@ public partial class App : Application
         _messageWindow.PeekEscapePressed += () => _manager.SetPeek(false);
         _messageWindow.ExplorerRestarted += () => _manager.OnExplorerRestarted();
         _messageWindow.WallpaperChanged += () => _manager.OnWallpaperChanged();
+        _messageWindow.DisplayChanged += () => _manager.OnDisplayChanged();
         _messageWindow.AddPaneRequested += path => Dispatcher.BeginInvoke(() => _manager.CreatePaneForFolder(path));
         _messageWindow.RegisterHotkeys(config.Settings.QuickHideHotkey, config.Settings.PeekHotkey);
 

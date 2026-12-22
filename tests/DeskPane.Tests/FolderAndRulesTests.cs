@@ -60,5 +60,10 @@ public class FolderAndRulesTests
     {
         Assert.Equal("Chrome", DisplayNames.For("Chrome.lnk", isFolder: false));
         Assert.Equal("My.Folder.lnk", DisplayNames.For("My.Folder.lnk", isFolder: true));
+
+        var (editable, preserved, sel) = DisplayNames.SplitForRename("Briar - Chrome.lnk", isFolder: false);
+        Assert.Equal("Briar - Chrome", editable);
+        Assert.Equal(".lnk", preserved);
+        Assert.Equal("Briar - Chrome".Length, sel);
     }
 }

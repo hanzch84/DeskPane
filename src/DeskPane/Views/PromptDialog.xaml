@@ -4,7 +4,7 @@
         Title="DeskPane" Width="380" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="True" Topmost="True"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="Manual"
         FontFamily="{StaticResource UiFont}" FontSize="13"
         TextOptions.TextFormattingMode="Display">
     <Border CornerRadius="8" Background="#F2242424" BorderBrush="#40FFFFFF" BorderThickness="1"

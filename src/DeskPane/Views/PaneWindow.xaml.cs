@@ -1440,11 +1440,19 @@ public partial class PaneWindow : Window
         if (dir == null) return;
 
         var current = System.IO.Path.GetFileName(item.Path);
-        int stemLength = item.IsFolder ? current.Length : System.IO.Path.GetFileNameWithoutExtension(current).Length;
-        var newName = PromptDialog.Ask("이름 바꾸기", null, current, stemLength, FileNameRules.Validate);
-        if (newName == null || newName == current) return;
+        var (editable, preservedExt, selectLen) = DisplayNames.SplitForRename(current, item.IsFolder);
+        var edited = PromptDialog.Ask("이름 바꾸기", null, editable, selectLen, FileNameRules.Validate, anchor: this);
+        if (edited == null) return;
 
-        ShellFileOps.Rename(_hwnd, item.Path, System.IO.Path.Combine(dir, newName));
+        // Re-append preserved hidden extension (.lnk, .url, etc.) unless the user explicitly typed it.
+        var finalName = !string.IsNullOrEmpty(preservedExt)
+            && !edited.EndsWith(preservedExt, StringComparison.OrdinalIgnoreCase)
+            ? edited + preservedExt
+            : edited;
+
+        if (string.Equals(finalName, current, StringComparison.Ordinal)) return;
+
+        ShellFileOps.Rename(_hwnd, item.Path, System.IO.Path.Combine(dir, finalName));
     }
 
     private void Paste()
@@ -1463,7 +1471,8 @@ public partial class PaneWindow : Window
         if (!Directory.Exists(folder)) return;
 
         var name = PromptDialog.Ask("새 폴더", "만들 폴더 이름을 입력하세요.", FileNameRules.UniqueName(folder!, "새 폴더"), -1,
-            n => FileNameRules.Validate(n) ?? (System.IO.Path.Exists(System.IO.Path.Combine(folder!, n)) ? "같은 이름이 이미 있습니다." : null));
+            n => FileNameRules.Validate(n) ?? (System.IO.Path.Exists(System.IO.Path.Combine(folder!, n)) ? "같은 이름이 이미 있습니다." : null),
+            anchor: this);
         if (name == null) return;
 
         try { Directory.CreateDirectory(System.IO.Path.Combine(folder!, name)); }
@@ -1647,7 +1656,7 @@ public partial class PaneWindow : Window
             case CmdRename:
             {
                 var title = PromptDialog.Ask("박스 이름 바꾸기", null, Config.Title, -1,
-                    t => string.IsNullOrWhiteSpace(t) ? "이름을 입력하세요." : null);
+                    t => string.IsNullOrWhiteSpace(t) ? "이름을 입력하세요." : null, anchor: this);
                 if (title != null)
                 {
                     SetTitle(title.Trim());
@@ -1723,7 +1732,7 @@ public partial class PaneWindow : Window
         bool ok = PromptDialog.Confirm(
             "보관 폴더로 이동",
             $"'{folderName}' 폴더를 아래 보관 폴더로 이동합니다.\n패널 연결은 자동으로 유지되며 바탕화면이 깔끔해집니다.\n\n이동 위치:\n{dest}",
-            "이동");
+            "이동", anchor: this);
         if (!ok) return;
 
         // Release our own FileSystemWatcher handle so Windows allows moving the folder cleanly.
@@ -1764,7 +1773,7 @@ public partial class PaneWindow : Window
         {
             Log.Error(ex, $"Move to vault failed: {src} -> {dest}");
             StartWatching();
-            PromptDialog.Confirm("이동 실패", $"폴더를 이동할 수 없습니다.\n다른 프로그램이 폴더 내 파일을 사용 중인지 확인해 주세요.\n\n({ex.Message})", "확인");
+            PromptDialog.Confirm("이동 실패", $"폴더를 이동할 수 없습니다.\n다른 프로그램이 폴더 내 파일을 사용 중인지 확인해 주세요.\n\n({ex.Message})", "확인", anchor: this);
         }
     }
 

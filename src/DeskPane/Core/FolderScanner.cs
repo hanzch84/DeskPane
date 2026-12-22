@@ -129,17 +129,29 @@ public static class DisplayNames
 
     public static string For(string fileName, bool isFolder)
     {
-        if (isFolder) return fileName;
+        var (editable, _, _) = SplitForRename(fileName, isFolder);
+        return editable;
+    }
+
+    /// <summary>
+    /// Splits a filename the same way Windows Explorer's Rename box does:
+    /// hidden extensions (.lnk, .url, and known types when HideFileExt is enabled) are kept out
+    /// of the editable text and automatically re-appended so shortcuts never lose their .lnk extension.
+    /// </summary>
+    public static (string EditableName, string PreservedExtension, int SelectLength) SplitForRename(string fileName, bool isFolder)
+    {
+        if (isFolder) return (fileName, string.Empty, fileName.Length);
 
         var ext = System.IO.Path.GetExtension(fileName);
-        if (string.IsNullOrEmpty(ext)) return fileName;
+        if (string.IsNullOrEmpty(ext)) return (fileName, string.Empty, fileName.Length);
 
         var stem = System.IO.Path.GetFileNameWithoutExtension(fileName);
-        if (string.IsNullOrEmpty(stem)) return fileName;
+        if (string.IsNullOrEmpty(stem)) return (fileName, string.Empty, fileName.Length);
 
-        if (AlwaysHidden.Contains(ext)) return stem;
-        if (HideKnownExtensions.Value && IsKnownType(ext)) return stem;
-        return fileName;
+        if (AlwaysHidden.Contains(ext) || (HideKnownExtensions.Value && IsKnownType(ext)))
+            return (stem, ext, stem.Length);
+
+        return (fileName, string.Empty, stem.Length);
     }
 
     private static bool IsKnownType(string ext) =>

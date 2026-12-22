@@ -633,7 +633,7 @@ internal sealed class PaneManager
         bool ok = PromptDialog.Confirm(
             $"'{w.Config.Title}' 박스 삭제",
             "바탕화면에서 박스만 제거됩니다.\n연결된 폴더와 파일은 그대로 유지됩니다.",
-            "삭제");
+            "삭제", anchor: w);
         if (!ok) return;
 
         Config.Panes.Remove(w.Config);

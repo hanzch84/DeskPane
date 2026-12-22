@@ -17,6 +17,8 @@ Stardock Fences의 완성도 높은 워크플로우(Quick-Hide, Roll-Up, Peek, �
   * 최대화 창이나 전체화면 게임이 패널을 가리면 자동으로 절전(0% CPU) 상태로 전환됩니다.
 * **실제 폴더 포털 & Windows 셸 완벽 통합**
   * 실제 로컬 폴더와 실시간 동기화(`FileSystemWatcher`), 네이티브 우클릭 메뉴(`IContextMenu`), 양방향 드래그 앤 드롭, `Ctrl+C/X/V`, `F2`, `Del` 지원.
+  * **NTFS `FileId` 자동 추적**: 같은 드라이브 내에서 연결된 폴더를 이동하거나 이름을 바꿔도 패널 연결이 끊기지 않고 자동으로 새 경로를 복구합니다.
+  * **보관 폴더로 이동 (`Documents\DeskPane`) & 드래그 재연결**: 바탕화면 원본 폴더를 보관함으로 안전 이동해 바탕화면을 정리할 수 있으며, 다른 드라이브로 이동해 끊긴 경우 원클릭 버튼이나 폴더 드래그 앤 드롭으로 즉시 재연결합니다.
   * Windows 탐색기에서 폴더 우클릭 → **"DeskPane 바탕화면 패널로 추가"** 지원(관리자 권한 불필요, `HKCU`).
   * 구형 작은 아이콘(16~48px)과 Windows 빈 회색 Jumbo 테두리를 자동 감지해 **Lanczos-3 + CAS(Contrast Adaptive Sharpening)**로 선명하게 확대합니다.
 * **생산성 제스처 & 그룹 정리**
@@ -60,7 +62,7 @@ DeskPane/
 │   ├── Interop/      # Win32/COM (WorkerW 부착, 셸 아이콘+CAS 업스케일러, 컨텍스트 메뉴, 탐색기 등록)
 │   ├── Services/     # LiquidGlassRenderer, PaneManager, AutoSortEngine, TrayIcon
 │   └── Views/        # PaneWindow, SettingsWindow, PromptDialog
-└── tests/DeskPane.Tests/  # xUnit 단위 테스트 (30개)
+└── tests/DeskPane.Tests/  # xUnit 단위 테스트 (32개)
 ```
 
 ## 라이선스

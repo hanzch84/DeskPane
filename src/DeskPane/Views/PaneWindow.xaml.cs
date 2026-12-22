@@ -33,7 +33,7 @@ public partial class PaneWindow : Window
 
     private const int CmdRename = 1, CmdChangeFolder = 2, CmdOpenFolder = 3, CmdRoll = 4, CmdLock = 5,
         CmdNewPane = 6, CmdDelete = 7, CmdNewFolder = 8, CmdPaste = 9, CmdRefresh = 10, CmdSettings = 11,
-        CmdFitContent = 12, CmdSortBase = 20, CmdIconSmall = 30, CmdIconMedium = 31, CmdIconLarge = 32,
+        CmdFitContent = 12, CmdMoveToVault = 13, CmdSortBase = 20, CmdIconSmall = 30, CmdIconMedium = 31, CmdIconLarge = 32,
         CmdGroupRoll = 40, CmdGroupUnroll = 41, CmdGroupLock = 42, CmdGroupUnlock = 43,
         CmdGroupAlignLeft = 44, CmdGroupAlignTop = 45, CmdGroupStackV = 46, CmdGroupStackH = 47,
         CmdGroupClear = 48;
@@ -145,6 +145,7 @@ public partial class PaneWindow : Window
         ApplyLockState();
         ApplyRollState();
 
+        EnsureFolderIdentityOrRecover();
         StartWatching();
         Refresh();
     }
@@ -303,6 +304,70 @@ public partial class PaneWindow : Window
             Log.Info($"Re-attaching pane '{Config.Title}' to desktop");
             DesktopAttacher.Attach(_hwnd);
         }
+
+        // Periodically detect moved/renamed folders and auto-recover via NTFS FileId.
+        if (!string.IsNullOrEmpty(Config.FolderPath) && !Directory.Exists(Config.FolderPath))
+        {
+            if (!TryRecoverMovedFolder() && (_items.Count > 0 || ReconnectButton.Visibility != Visibility.Visible))
+                Refresh();
+        }
+    }
+
+    private void EnsureFolderIdentityOrRecover()
+    {
+        if (string.IsNullOrEmpty(Config.FolderPath)) return;
+        if (Directory.Exists(Config.FolderPath))
+        {
+            CaptureFolderIdentity();
+        }
+        else
+        {
+            TryRecoverMovedFolder();
+        }
+    }
+
+    private void CaptureFolderIdentity()
+    {
+        if (!FolderTracker.TryCaptureIdentity(Config.FolderPath, out var root, out var serial, out var fileId))
+            return;
+        if (Config.FolderRoot != root || Config.VolumeSerial != serial || Config.FileId != fileId)
+        {
+            Config.FolderRoot = root;
+            Config.VolumeSerial = serial;
+            Config.FileId = fileId;
+            _manager.RequestSave();
+        }
+    }
+
+    private bool TryRecoverMovedFolder()
+    {
+        if (Config.FileId == 0) return false;
+        if (!FolderTracker.TryResolveMovedFolder(Config.FolderRoot, Config.VolumeSerial, Config.FileId, out var newPath))
+            return false;
+
+        if (string.Equals(Config.FolderPath, newPath, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var oldPath = Config.FolderPath;
+        Log.Info($"Auto-recovered moved folder for '{Config.Title}': '{oldPath}' -> '{newPath}'");
+        RebindFolder(newPath, updateTitleIfMatched: false);
+        return true;
+    }
+
+    private void RebindFolder(string newPath, bool updateTitleIfMatched = true)
+    {
+        bool titleWasFolderName = updateTitleIfMatched
+            && string.Equals(Config.Title, PaneManager.FolderTitle(Config.FolderPath), StringComparison.Ordinal);
+
+        Config.FolderPath = newPath;
+        if (titleWasFolderName) SetTitle(PaneManager.FolderTitle(newPath));
+
+        CaptureFolderIdentity();
+        _byPath.Clear();
+        _items.Clear();
+        StartWatching();
+        Refresh();
+        _manager.RequestSave();
     }
 
     public void Reattach()
@@ -1094,17 +1159,20 @@ public partial class PaneWindow : Window
 
         if (!exists)
         {
-            EmptyText.Text = "연결된 폴더를 찾을 수 없습니다.\n⋯ 메뉴 → '연결 폴더 변경'으로 다시 연결하세요.";
-            EmptyText.Visibility = Visibility.Visible;
+            EmptyText.Text = "연결된 폴더를 찾을 수 없습니다.\n이동한 폴더를 여기에 끌어다 놓거나 아래 버튼으로 다시 연결하세요.";
+            ReconnectButton.Visibility = Visibility.Visible;
+            EmptyOverlay.Visibility = Visibility.Visible;
         }
         else if (list.Count == 0)
         {
             EmptyText.Text = "비어 있음\n파일을 여기로 끌어다 놓으세요";
-            EmptyText.Visibility = Visibility.Visible;
+            ReconnectButton.Visibility = Visibility.Collapsed;
+            EmptyOverlay.Visibility = Visibility.Visible;
         }
         else
         {
-            EmptyText.Visibility = Visibility.Collapsed;
+            ReconnectButton.Visibility = Visibility.Collapsed;
+            EmptyOverlay.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -1326,26 +1394,45 @@ public partial class PaneWindow : Window
 
     private void OpenItems(IEnumerable<PaneItem> items)
     {
-        foreach (var item in items)
+        var list = items.ToList();
+        if (list.Count > 0 && !System.IO.Path.Exists(list[0].Path) && !Directory.Exists(Config.FolderPath))
         {
-            try
+            if (TryRecoverMovedFolder() && !string.IsNullOrEmpty(Config.FolderPath))
             {
-                Process.Start(new ProcessStartInfo(item.Path)
+                // Remap paths immediately so the double-clicked item opens without needing a second click.
+                foreach (var item in list)
                 {
-                    UseShellExecute = true,
-                    WorkingDirectory = System.IO.Path.GetDirectoryName(item.Path) ?? string.Empty,
-                });
-            }
-            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                // User cancelled.
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, $"Open failed: {item.Path}");
+                    var remapped = System.IO.Path.Combine(Config.FolderPath, item.FileName);
+                    if (System.IO.Path.Exists(remapped)) OpenSinglePath(remapped);
+                }
+                return;
             }
         }
+
+        foreach (var item in list) OpenSinglePath(item.Path);
     }
+
+    private static void OpenSinglePath(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = System.IO.Path.GetDirectoryName(path) ?? string.Empty,
+            });
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            // User cancelled.
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Open failed: {path}");
+        }
+    }
+
+    private void ReconnectButton_Click(object sender, RoutedEventArgs e) => ChangeFolder();
 
     private void RenameItem(PaneItem item)
     {
@@ -1532,6 +1619,7 @@ public partial class PaneWindow : Window
             .Separator()
             .Add(CmdRename, "박스 이름 바꾸기...")
             .Add(CmdChangeFolder, "연결 폴더 변경...")
+            .Add(CmdMoveToVault, "보관 폴더로 이동 (바탕화면 정리)...", enabled: FolderTracker.CanMoveToVault(Config.FolderPath))
             .Add(CmdFitContent, "내용에 맞게 크기 조절", enabled: !Config.Locked)
             .Add(CmdRoll, Config.RolledUp ? "펼치기" : "접기 (제목만 표시)")
             .Add(CmdLock, "위치·크기 잠금", Config.Locked)
@@ -1569,6 +1657,9 @@ public partial class PaneWindow : Window
             }
             case CmdChangeFolder:
                 ChangeFolder();
+                break;
+            case CmdMoveToVault:
+                MoveFolderToVault();
                 break;
             case CmdFitContent: FitToContent(); break;
             case CmdRoll: ToggleRoll(); break;
@@ -1613,29 +1704,94 @@ public partial class PaneWindow : Window
     {
         var path = PaneManager.PickFolder(Config.FolderPath);
         if (path == null) return;
+        RebindFolder(path, updateTitleIfMatched: true);
+    }
 
-        bool titleWasFolderName = string.Equals(Config.Title, PaneManager.FolderTitle(Config.FolderPath), StringComparison.Ordinal);
-        Config.FolderPath = path;
-        if (titleWasFolderName) SetTitle(PaneManager.FolderTitle(path));
+    private void MoveFolderToVault()
+    {
+        var src = Config.FolderPath;
+        if (!FolderTracker.CanMoveToVault(src) || string.IsNullOrEmpty(src)) return;
 
-        _byPath.Clear();
-        _items.Clear();
-        StartWatching();
-        Refresh();
-        _manager.RequestSave();
+        var vaultDir = FolderTracker.VaultDirectory;
+        var folderName = System.IO.Path.GetFileName(src.TrimEnd('\\', '/'));
+        if (string.IsNullOrWhiteSpace(folderName)) return;
+
+        Directory.CreateDirectory(vaultDir);
+        var uniqueName = FileNameRules.UniqueName(vaultDir, folderName);
+        var dest = System.IO.Path.Combine(vaultDir, uniqueName);
+
+        bool ok = PromptDialog.Confirm(
+            "보관 폴더로 이동",
+            $"'{folderName}' 폴더를 아래 보관 폴더로 이동합니다.\n패널 연결은 자동으로 유지되며 바탕화면이 깔끔해집니다.\n\n이동 위치:\n{dest}",
+            "이동");
+        if (!ok) return;
+
+        // Release our own FileSystemWatcher handle so Windows allows moving the folder cleanly.
+        StopWatching();
+        try
+        {
+            if (SameVolume(src, dest))
+            {
+                Directory.Move(src, dest);
+                RebindFolder(dest, updateTitleIfMatched: false);
+                Log.Info($"Moved pane folder to vault: '{src}' -> '{dest}'");
+            }
+            else
+            {
+                // Cross-volume fallback: let Windows Shell copy/move safely with progress UI.
+                ShellFileOps.Move(_hwnd, new[] { src }, vaultDir);
+                var expected = System.IO.Path.Combine(vaultDir, folderName);
+                var checkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                int attempts = 0;
+                checkTimer.Tick += (_, _) =>
+                {
+                    attempts++;
+                    if (Directory.Exists(expected) && !Directory.Exists(src))
+                    {
+                        checkTimer.Stop();
+                        RebindFolder(expected, updateTitleIfMatched: false);
+                    }
+                    else if (attempts >= 30)
+                    {
+                        checkTimer.Stop();
+                        StartWatching();
+                    }
+                };
+                checkTimer.Start();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Move to vault failed: {src} -> {dest}");
+            StartWatching();
+            PromptDialog.Confirm("이동 실패", $"폴더를 이동할 수 없습니다.\n다른 프로그램이 폴더 내 파일을 사용 중인지 확인해 주세요.\n\n({ex.Message})", "확인");
+        }
     }
 
     // ------------------------------------------------------------------
     // Drop target
     // ------------------------------------------------------------------
 
-    private DragDropEffects ComputeDropEffect(DragEventArgs e, out string? target, out string[] files)
+    private DragDropEffects ComputeDropEffect(DragEventArgs e, out string? target, out string[] files, out bool isReconnectFolder)
     {
         target = null;
         files = Array.Empty<string>();
+        isReconnectFolder = false;
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return DragDropEffects.None;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] dropped || dropped.Length == 0) return DragDropEffects.None;
-        if (!Directory.Exists(Config.FolderPath)) return DragDropEffects.None;
+
+        // If the pane's folder is missing, dropping a single folder reconnects the pane to it!
+        if (!Directory.Exists(Config.FolderPath))
+        {
+            if (dropped.Length == 1 && Directory.Exists(dropped[0]))
+            {
+                isReconnectFolder = true;
+                files = dropped;
+                target = dropped[0];
+                return DragDropEffects.Link;
+            }
+            return DragDropEffects.None;
+        }
         files = dropped;
 
         target = Config.FolderPath!;
@@ -1683,7 +1839,7 @@ public partial class PaneWindow : Window
 
     private void OnDragOverPane(object sender, DragEventArgs e)
     {
-        e.Effects = ComputeDropEffect(e, out _, out _);
+        e.Effects = ComputeDropEffect(e, out _, out _, out _);
         DropHighlight.Visibility = e.Effects == DragDropEffects.None ? Visibility.Collapsed : Visibility.Visible;
         e.Handled = true;
     }
@@ -1701,8 +1857,16 @@ public partial class PaneWindow : Window
         DropHighlight.Visibility = Visibility.Collapsed;
         e.Handled = true;
 
-        var effect = ComputeDropEffect(e, out var target, out var files);
+        var effect = ComputeDropEffect(e, out var target, out var files, out bool isReconnectFolder);
         if (effect == DragDropEffects.None || target == null) return;
+
+        if (isReconnectFolder)
+        {
+            RebindFolder(target, updateTitleIfMatched: false);
+            e.Effects = DragDropEffects.Link;
+            if (_tempExpanded) _collapseTimer.Start();
+            return;
+        }
 
         var dest = target;
         bool allInTarget = files.All(f => string.Equals(System.IO.Path.GetDirectoryName(f), dest, StringComparison.OrdinalIgnoreCase));

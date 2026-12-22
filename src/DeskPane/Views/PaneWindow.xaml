@@ -148,10 +148,15 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Margin="16" TextAlignment="Center" TextWrapping="Wrap"
-                               Foreground="{DynamicResource PaneSubtleBrush}" IsHitTestVisible="False"
-                               Visibility="Collapsed" />
+                    <StackPanel x:Name="EmptyOverlay" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Margin="16" Visibility="Collapsed">
+                        <TextBlock x:Name="EmptyText" TextAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource PaneSubtleBrush}" IsHitTestVisible="False" />
+                        <Button x:Name="ReconnectButton" Content="폴더 다시 연결..."
+                                HorizontalAlignment="Center" Margin="0,12,0,0"
+                                Style="{StaticResource DialogButton}" Background="#FF0067C0"
+                                Visibility="Collapsed" Click="ReconnectButton_Click" />
+                    </StackPanel>
 
                     <!-- Marquee (rubber-band) drag selection overlay for icons -->
                     <Canvas x:Name="MarqueeCanvas" IsHitTestVisible="False" ClipToBounds="True">

@@ -101,6 +101,11 @@ public sealed class PaneConfig
     public string Title { get; set; } = "새 박스";
     public string? FolderPath { get; set; }
 
+    // NTFS identity so the pane automatically tracks the folder if moved or renamed on the same volume.
+    public string? FolderRoot { get; set; }
+    public uint VolumeSerial { get; set; }
+    public ulong FileId { get; set; }
+
     // Geometry in physical screen pixels. Height is always the expanded height.
     public int X { get; set; }
     public int Y { get; set; }

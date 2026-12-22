@@ -97,6 +97,12 @@ internal sealed class PaneManager
             FolderPath = downloads,
             Sort = SortMode.DateModified,
         };
+        if (FolderTracker.TryCaptureIdentity(downloads, out var root, out var serial, out var fileId))
+        {
+            pane.FolderRoot = root;
+            pane.VolumeSerial = serial;
+            pane.FileId = fileId;
+        }
         var r = SuggestRect(primary: true);
         pane.X = r.Left; pane.Y = r.Top; pane.Width = r.Width; pane.Height = r.Height;
         Config.Panes.Add(pane);
@@ -607,6 +613,12 @@ internal sealed class PaneManager
         }
 
         var pane = new PaneConfig { Title = FolderTitle(normalized), FolderPath = normalized };
+        if (FolderTracker.TryCaptureIdentity(normalized, out var root, out var serial, out var fileId))
+        {
+            pane.FolderRoot = root;
+            pane.VolumeSerial = serial;
+            pane.FileId = fileId;
+        }
         var r = SuggestRect(primary: false);
         pane.X = r.Left; pane.Y = r.Top; pane.Width = r.Width; pane.Height = r.Height;
         Config.Panes.Add(pane);

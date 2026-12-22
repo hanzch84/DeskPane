@@ -34,8 +34,21 @@ Stardock Fences의 완성도 높은 워크플로우(Quick-Hide, Roll-Up, Peek, �
 
 ## 설치 및 실행
 
-1. [GitHub Releases](https://github.com/hanzch84/DeskPane/releases)에서 최신 **`DeskPane.exe`** (단일 파일, 약 340KB)를 다운로드합니다.
-2. 원하는 폴더에 두고 더블클릭으로 바로 실행합니다. *(필수 런타임: [.NET 10 Windows Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0))*
+[GitHub Releases](https://github.com/hanzch84/DeskPane/releases/latest)에서 환경에 맞는 버전을 내려받아 바로 실행하세요.
+
+| 패키지 | 크기 | .NET 별도 설치 | 추천 대상 |
+| :--- | :---: | :---: | :--- |
+| **`DeskPane-Standalone-win-x64.zip`** *(추천)* | ~35MB (압축) | **불필요** | 처음 사용하거나 `.NET 10`이 설치되지 않은 PC (압축 해제 후 `DeskPane.exe` 바로 실행) |
+| **`DeskPane.exe`** (경량 단일 파일) | ~355KB | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) 필요 | 이미 .NET 10 런타임이 설치된 PC |
+
+> **참고 (SmartScreen 안내)**: 코드 서명 인증서 적용 전까지는 처음 실행 시 Windows Defender SmartScreen 안내 창이 뜰 수 있습니다. `추가 정보 → 실행`으로 실행할 수 있으며, 모든 릴리즈 바이너리는 GitHub Actions에서 공개 소스로부터 자동 빌드됩니다(`SHA256SUMS.txt` 검증 가능).
+
+---
+
+## 코드 서명 및 보안 정책
+
+* 본 프로젝트는 100% 오픈소스(MIT)이며 광고·텔레메트리·외부 네트워크 통신이 전혀 없습니다. ([PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md))
+* 추후 오픈소스 코드 서명([SignPath.io](https://signpath.io) / SignPath Foundation) 및 Microsoft Store 등록을 통해 Windows 기본 신뢰 배포를 지원할 예정입니다.
 
 ---
 

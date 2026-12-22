@@ -1,8 +1,10 @@
 bin/
 obj/
 dist/
+dist-standalone/
 .vs/
 *.user
 *.suo
 *.log
 *.tmp
+SHA256SUMS.txt

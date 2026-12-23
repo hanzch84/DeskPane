@@ -122,9 +122,22 @@ internal sealed class MessageWindow : IDisposable
         {
             DisplayChanged?.Invoke();
         }
-        else if (msg == WM_SETTINGCHANGE && wParam.ToInt32() == SPI_SETDESKWALLPAPER)
+        else if (msg == WM_SETTINGCHANGE)
         {
-            WallpaperChanged?.Invoke();
+            int spi = wParam.ToInt32();
+            if (spi == SPI_SETDESKWALLPAPER)
+            {
+                WallpaperChanged?.Invoke();
+            }
+            else if (spi == 0 && lParam != IntPtr.Zero)
+            {
+                var section = System.Runtime.InteropServices.Marshal.PtrToStringUni(lParam);
+                if (string.Equals(section, "Control Panel\\Desktop", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(section, "Control Panel\\Colors", StringComparison.OrdinalIgnoreCase))
+                {
+                    WallpaperChanged?.Invoke();
+                }
+            }
         }
         else if (msg == _taskbarCreatedMsg && _taskbarCreatedMsg != 0)
         {

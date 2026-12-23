@@ -445,6 +445,8 @@ public partial class PaneWindow : Window
                 Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF),
                 Color.FromArgb(0x78, 0xFF, 0xFF, 0xFF));
             Resources["PaneTextBrush"] = new SolidColorBrush(Color.FromArgb(0xF0, 0x12, 0x12, 0x16));
+            Resources["PaneTextOutlineBrush"] = new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
+            Resources["PaneTextShadowBrush"] = new SolidColorBrush(Color.FromArgb(0x44, 0xFF, 0xFF, 0xFF));
             Resources["PaneSubtleBrush"] = new SolidColorBrush(Color.FromArgb(0xA6, 0x12, 0x12, 0x16));
             Resources["PaneHoverBrush"] = new SolidColorBrush(Color.FromArgb(0x1E, 0x00, 0x00, 0x00));
         }
@@ -455,6 +457,8 @@ public partial class PaneWindow : Window
                 Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF),
                 Color.FromArgb(0x48, 0xFF, 0xFF, 0xFF));
             Resources["PaneTextBrush"] = new SolidColorBrush(Color.FromArgb(0xF5, 0xFF, 0xFF, 0xFF));
+            Resources["PaneTextOutlineBrush"] = new SolidColorBrush(Color.FromArgb(0x66, 0x00, 0x00, 0x00));
+            Resources["PaneTextShadowBrush"] = new SolidColorBrush(Color.FromArgb(0x30, 0x00, 0x00, 0x00));
             Resources["PaneSubtleBrush"] = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF));
             Resources["PaneHoverBrush"] = new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF));
         }
@@ -465,6 +469,8 @@ public partial class PaneWindow : Window
                 Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF),
                 Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF));
             Resources["PaneTextBrush"] = new SolidColorBrush(Color.FromArgb(0xFA, 0xFF, 0xFF, 0xFF));
+            Resources["PaneTextOutlineBrush"] = new SolidColorBrush(Color.FromArgb(0x7A, 0x00, 0x00, 0x00));
+            Resources["PaneTextShadowBrush"] = new SolidColorBrush(Color.FromArgb(0x38, 0x00, 0x00, 0x00));
             Resources["PaneSubtleBrush"] = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
             Resources["PaneHoverBrush"] = new SolidColorBrush(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF));
         }

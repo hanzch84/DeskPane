@@ -75,6 +75,18 @@ internal static class ShellIcons
     [DllImport("gdi32.dll", EntryPoint = "GetObjectW")]
     private static extern int GetObject(IntPtr h, int c, out DIBSECTION pv);
 
+    [DllImport("gdi32.dll")]
+    private static extern int GetDIBits(IntPtr hdc, IntPtr hbm, uint start, uint cLines, [Out] byte[] lpvBits, ref BITMAPINFOHEADER lpbmi, uint usage);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetDC(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+
+    private const uint DIB_RGB_COLORS = 0;
+    private const uint BI_RGB = 0;
+
     private const int SIIGBF_RESIZETOFIT = 0x0;
     private const uint SHGFI_ICON = 0x100;
     private const uint SHGFI_LARGEICON = 0x0;
@@ -115,26 +127,48 @@ internal static class ShellIcons
         return GetFallbackIcon(path);
     }
 
-    /// <summary>Converts a 32bpp DIB section into a BitmapSource, preserving alpha and enhancing small icons.</summary>
+    /// <summary>Converts an HBITMAP into a top-down Pbgra32 BitmapSource via GetDIBits, preserving alpha and enhancing small icons.</summary>
     private static BitmapSource? FromHBitmap(IntPtr hbmp)
     {
         int got = GetObject(hbmp, Marshal.SizeOf<DIBSECTION>(), out var ds);
-        if (got < Marshal.SizeOf<BITMAP>() || ds.dsBm.bmBits == IntPtr.Zero || ds.dsBm.bmBitsPixel != 32)
+        if (got < Marshal.SizeOf<BITMAP>() || ds.dsBm.bmBitsPixel != 32)
         {
             var src = Imaging.CreateBitmapSourceFromHBitmap(hbmp, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             src.Freeze();
             return src;
         }
 
-        int width = ds.dsBm.bmWidth, height = ds.dsBm.bmHeight, stride = ds.dsBm.bmWidthBytes;
+        int width = ds.dsBm.bmWidth, height = ds.dsBm.bmHeight;
         if (width <= 0 || height <= 0) return null;
 
-        bool bottomUp = got >= Marshal.SizeOf<DIBSECTION>() && ds.dsBmih.biHeight > 0;
+        int stride = width * 4;
         var buffer = new byte[stride * height];
-        for (int y = 0; y < height; y++)
+        var bmi = new BITMAPINFOHEADER
         {
-            int srcRow = bottomUp ? height - 1 - y : y;
-            Marshal.Copy(ds.dsBm.bmBits + srcRow * stride, buffer, y * stride, stride);
+            biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
+            biWidth = width,
+            biHeight = -height, // Negative height requests guaranteed top-down rows from GDI regardless of source DIB orientation
+            biPlanes = 1,
+            biBitCount = 32,
+            biCompression = BI_RGB,
+        };
+
+        IntPtr screenDc = GetDC(IntPtr.Zero);
+        int lines;
+        try
+        {
+            lines = GetDIBits(screenDc, hbmp, 0, (uint)height, buffer, ref bmi, DIB_RGB_COLORS);
+        }
+        finally
+        {
+            if (screenDc != IntPtr.Zero) ReleaseDC(IntPtr.Zero, screenDc);
+        }
+
+        if (lines <= 0)
+        {
+            var src = Imaging.CreateBitmapSourceFromHBitmap(hbmp, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            src.Freeze();
+            return src;
         }
 
         // Normalize to premultiplied Pbgra32 for clean resampling and enhancement.

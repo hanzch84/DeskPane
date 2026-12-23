@@ -290,18 +290,29 @@ internal sealed class PaneManager
         System.Threading.Tasks.Task.Run(async () =>
         {
             // Sample immediately, then follow Windows 11's ~800ms crossfade smoothly at ~80ms steps.
-            var delays = new[] { 0, 80, 80, 80, 100, 120, 140, 180, 220, 260 };
-            foreach (int delay in delays)
+            // On the final frame, refresh the full-screen blur buffer so dragging panes anywhere
+            // matches the new wallpaper/fit style (Fill, Fit, Tile, Center, Stretch, Span).
+            var delays = new[] { 0, 80, 80, 80, 100, 120, 140, 180, 220, 260, 320 };
+            for (int i = 0; i < delays.Length; i++)
             {
-                if (delay > 0) await System.Threading.Tasks.Task.Delay(delay).ConfigureAwait(false);
+                if (delays[i] > 0) await System.Threading.Tasks.Task.Delay(delays[i]).ConfigureAwait(false);
                 if (IsShuttingDown || Volatile.Read(ref _burstVersion) != version) return;
                 if (Volatile.Read(ref _dragPauseCount) > 0 || _liveCts != null) return;
 
                 var rects = _livePaneRects;
-                if (IsHidden || rects.Count == 0) continue;
+                if (IsHidden) continue;
 
-                if (LiquidGlassRenderer.Instance.CaptureLiveFrame(rects, Config.Settings.BlurRadius))
+                bool isFinal = i == delays.Length - 1;
+                if (rects.Count == 0 && !isFinal) continue;
+
+                if (LiquidGlassRenderer.Instance.CaptureLiveFrame(
+                        rects,
+                        Config.Settings.BlurRadius,
+                        fullBlur: isFinal,
+                        allowDarkPaneRegion: true))
+                {
                     DispatchLiveGlassUpdate();
+                }
             }
         });
     }

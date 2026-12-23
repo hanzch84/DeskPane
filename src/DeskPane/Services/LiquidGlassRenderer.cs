@@ -164,7 +164,10 @@ internal sealed class LiquidGlassRenderer : IDisposable
         }
     }
 
-    /// <summary>Returns a lightweight fingerprint of the static Windows wallpaper (file mtime + registry path).</summary>
+    /// <summary>
+    /// Returns a lightweight fingerprint of the static Windows wallpaper
+    /// (TranscodedWallpaper mtime + registry path + fit/tile style + solid background color).
+    /// </summary>
     public static string GetStaticWallpaperStamp()
     {
         try
@@ -173,9 +176,13 @@ internal sealed class LiquidGlassRenderer : IDisposable
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 @"Microsoft\Windows\Themes\TranscodedWallpaper");
             long ticks = File.Exists(transcoded) ? File.GetLastWriteTimeUtc(transcoded).Ticks : 0;
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
-            var regPath = key?.GetValue("Wallpaper") as string ?? string.Empty;
-            return $"{ticks}|{regPath}";
+            using var desktopKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+            var regPath = desktopKey?.GetValue("Wallpaper") as string ?? string.Empty;
+            var style = desktopKey?.GetValue("WallpaperStyle")?.ToString() ?? string.Empty;
+            var tile = desktopKey?.GetValue("TileWallpaper")?.ToString() ?? string.Empty;
+            using var colorKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors");
+            var bgColor = colorKey?.GetValue("Background")?.ToString() ?? string.Empty;
+            return $"{ticks}|{regPath}|{style}|{tile}|{bgColor}";
         }
         catch
         {
@@ -209,9 +216,13 @@ internal sealed class LiquidGlassRenderer : IDisposable
     /// Captures one live frame from the wallpaper layer (Lively / Wallpaper Engine / WorkerW) with zero
     /// per-frame GDI/array allocations. Returns true only when visible pane pixels actually changed.
     /// </summary>
-    public unsafe bool CaptureLiveFrame(IReadOnlyList<Rect32> visiblePaneRects, int blurStrength)
+    public unsafe bool CaptureLiveFrame(
+        IReadOnlyList<Rect32> visiblePaneRects,
+        int blurStrength,
+        bool fullBlur = false,
+        bool allowDarkPaneRegion = false)
     {
-        if (visiblePaneRects.Count == 0) return false;
+        if (visiblePaneRects.Count == 0 && !fullBlur) return false;
 
         lock (_gate)
         {
@@ -239,12 +250,16 @@ internal sealed class LiquidGlassRenderer : IDisposable
             int fullStride = w * 4;
             int totalBytes = fullStride * h;
 
-            // Quick sparse hash inside the panes' union bounding box to detect black frames or paused wallpapers.
-            var union = GroupLayoutMath.BoundingBox(visiblePaneRects);
-            int rx0 = Math.Clamp(union.Left - wr.Left, 0, w - 1);
-            int ry0 = Math.Clamp(union.Top - wr.Top, 0, h - 1);
-            int rx1 = Math.Clamp(union.Right - wr.Left, rx0, w - 1);
-            int ry1 = Math.Clamp(union.Bottom - wr.Top, ry0, h - 1);
+            // Quick sparse hash inside the panes' union bounding box to detect paused wallpapers.
+            int rx0 = 0, ry0 = 0, rx1 = w - 1, ry1 = h - 1;
+            if (visiblePaneRects.Count > 0)
+            {
+                var union = GroupLayoutMath.BoundingBox(visiblePaneRects);
+                rx0 = Math.Clamp(union.Left - wr.Left, 0, w - 1);
+                ry0 = Math.Clamp(union.Top - wr.Top, 0, h - 1);
+                rx1 = Math.Clamp(union.Right - wr.Left, rx0, w - 1);
+                ry1 = Math.Clamp(union.Bottom - wr.Top, ry0, h - 1);
+            }
 
             byte* pBits = (byte*)_capBits;
             ulong hash = 14695981039346656037UL;
@@ -262,8 +277,28 @@ internal sealed class LiquidGlassRenderer : IDisposable
                 }
             }
 
+            // In Fit/Center wallpaper modes, panes can sit over black letterbox margins even though
+            // the full desktop wallpaper is valid. Sample the whole screen before rejecting.
+            if (!hasColor && allowDarkPaneRegion)
+            {
+                int fullStepX = Math.Max(1, w / 16);
+                int fullStepY = Math.Max(1, h / 16);
+                for (int y = fullStepY / 2; y < h; y += fullStepY)
+                {
+                    byte* row = pBits + y * fullStride;
+                    for (int x = fullStepX / 2; x < w; x += fullStepX)
+                    {
+                        uint px = *(uint*)(row + (x << 2));
+                        if ((px & 0x00FFFFFFu) != 0) hasColor = true;
+                        hash = (hash ^ px) * 1099511628211UL;
+                    }
+                }
+                // Even a solid-black desktop background is valid during static transitions.
+                hasColor = true;
+            }
+
             if (!hasColor) return false;
-            if (hash == _lastFrameHash && _sharpFull != null && _screenW == w && _screenH == h)
+            if (!fullBlur && hash == _lastFrameHash && _sharpFull != null && _screenW == w && _screenH == h)
                 return false; // Live wallpaper is paused/static this frame -> skip redraw!
 
             _lastFrameHash = hash;
@@ -281,7 +316,15 @@ internal sealed class LiquidGlassRenderer : IDisposable
             int radius = Math.Clamp(blurStrength, 0, 28);
             if (radius > 0)
             {
-                UpdateHalfBlurRoiLocked(rx0, ry0, rx1, ry1, radius);
+                if (fullBlur)
+                {
+                    var half = DownsampleHalf(_sharpFull, _screenW, _screenH, out _halfW, out _halfH);
+                    _blurredHalf = FastBoxBlur(half, _halfW, _halfH, radius);
+                }
+                else
+                {
+                    UpdateHalfBlurRoiLocked(rx0, ry0, rx1, ry1, radius);
+                }
                 _cachedBlurRadius = radius;
             }
             return true;
@@ -1052,16 +1095,26 @@ internal sealed class LiquidGlassRenderer : IDisposable
             var decoder = BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             var frame = decoder.Frames[0];
 
-            double scale = Math.Max(_screenW / (double)frame.PixelWidth, _screenH / (double)frame.PixelHeight);
-            double drawW = frame.PixelWidth * scale;
-            double drawH = frame.PixelHeight * scale;
-            double offsetX = (_screenW - drawW) * 0.5;
-            double offsetY = (_screenH - drawH) * 0.5;
+            ReadWallpaperStyle(out string style, out bool tile, out System.Windows.Media.Color bgColor);
 
             var dv = new DrawingVisual();
             using (var dc = dv.RenderOpen())
             {
-                dc.DrawImage(frame, new Rect(offsetX, offsetY, drawW, drawH));
+                dc.DrawRectangle(new SolidColorBrush(bgColor), null, new Rect(0, 0, _screenW, _screenH));
+
+                if (tile)
+                {
+                    int iw = Math.Max(1, frame.PixelWidth);
+                    int ih = Math.Max(1, frame.PixelHeight);
+                    for (int y = 0; y < _screenH; y += ih)
+                        for (int x = 0; x < _screenW; x += iw)
+                            dc.DrawImage(frame, new Rect(x, y, iw, ih));
+                }
+                else
+                {
+                    var drawRect = ComputeWallpaperDrawRect(frame.PixelWidth, frame.PixelHeight, _screenW, _screenH, style);
+                    dc.DrawImage(frame, drawRect);
+                }
             }
             var rtb = new RenderTargetBitmap(_screenW, _screenH, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(dv);
@@ -1076,6 +1129,62 @@ internal sealed class LiquidGlassRenderer : IDisposable
             Log.Error(ex, "Wallpaper load failed");
             _sharpFull = null;
         }
+    }
+
+    public static Rect ComputeWallpaperDrawRect(int imgW, int imgH, int screenW, int screenH, string wallpaperStyle)
+    {
+        if (imgW <= 0 || imgH <= 0 || screenW <= 0 || screenH <= 0)
+            return new Rect(0, 0, screenW, screenH);
+
+        switch (wallpaperStyle)
+        {
+            case "2": // Stretch
+                return new Rect(0, 0, screenW, screenH);
+            case "0": // Center
+                return new Rect((screenW - imgW) * 0.5, (screenH - imgH) * 0.5, imgW, imgH);
+            case "6": // Fit
+            {
+                double scale = Math.Min(screenW / (double)imgW, screenH / (double)imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                return new Rect((screenW - drawW) * 0.5, (screenH - drawH) * 0.5, drawW, drawH);
+            }
+            default: // "10" Fill, "22" Span, or unknown
+            {
+                double scale = Math.Max(screenW / (double)imgW, screenH / (double)imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                return new Rect((screenW - drawW) * 0.5, (screenH - drawH) * 0.5, drawW, drawH);
+            }
+        }
+    }
+
+    private static void ReadWallpaperStyle(out string style, out bool tile, out System.Windows.Media.Color bgColor)
+    {
+        style = "10";
+        tile = false;
+        bgColor = Colors.Black;
+        try
+        {
+            using var desktopKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+            style = desktopKey?.GetValue("WallpaperStyle")?.ToString() ?? "10";
+            tile = string.Equals(desktopKey?.GetValue("TileWallpaper")?.ToString(), "1", StringComparison.Ordinal);
+
+            using var colorKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors");
+            var bgStr = colorKey?.GetValue("Background")?.ToString();
+            if (!string.IsNullOrWhiteSpace(bgStr))
+            {
+                var parts = bgStr.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 3
+                    && byte.TryParse(parts[0], out byte r)
+                    && byte.TryParse(parts[1], out byte g)
+                    && byte.TryParse(parts[2], out byte b))
+                {
+                    bgColor = System.Windows.Media.Color.FromRgb(r, g, b);
+                }
+            }
+        }
+        catch { }
     }
 
     private static byte[] FastBoxBlur(byte[] src, int w, int h, int radius)

@@ -126,4 +126,30 @@ public class SnapMathTests
         Assert.True(fitted[0].Left >= 16);
         Assert.True(fitted[1].Right <= 2544);
     }
+
+    [Fact]
+    public void WallpaperDrawRect_MatchesWindowsFitFillStretchCenterModes()
+    {
+        // 1920x1080 image on 5120x1440 ultrawide
+        var fill = DeskPane.Services.LiquidGlassRenderer.ComputeWallpaperDrawRect(1920, 1080, 5120, 1440, "10");
+        Assert.Equal(5120, fill.Width, 1);
+        Assert.Equal(2880, fill.Height, 1);
+        Assert.Equal(-720, fill.Top, 1);
+
+        var fit = DeskPane.Services.LiquidGlassRenderer.ComputeWallpaperDrawRect(1920, 1080, 5120, 1440, "6");
+        Assert.Equal(2560, fit.Width, 1);
+        Assert.Equal(1440, fit.Height, 1);
+        Assert.Equal(1280, fit.Left, 1);
+
+        var stretch = DeskPane.Services.LiquidGlassRenderer.ComputeWallpaperDrawRect(1920, 1080, 5120, 1440, "2");
+        Assert.Equal(0, stretch.Left, 1);
+        Assert.Equal(5120, stretch.Width, 1);
+        Assert.Equal(1440, stretch.Height, 1);
+
+        var center = DeskPane.Services.LiquidGlassRenderer.ComputeWallpaperDrawRect(1920, 1080, 5120, 1440, "0");
+        Assert.Equal(1600, center.Left, 1);
+        Assert.Equal(180, center.Top, 1);
+        Assert.Equal(1920, center.Width, 1);
+        Assert.Equal(1080, center.Height, 1);
+    }
 }

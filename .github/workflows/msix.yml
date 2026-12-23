@@ -4,15 +4,43 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '4-part MSIX version (e.g. 0.1.2.0)'
+        description: '4-part Store MSIX version (Major >= 1, Revision = 0; map app 0.x.y -> 1.x.y.0, e.g. 1.1.2.0)'
         required: true
-        default: '0.1.2.0'
+        default: '1.1.2.0'
 
 jobs:
   build-msix:
     runs-on: windows-latest
 
     steps:
+      - name: Validate Store Version & Identity Variables
+        shell: pwsh
+        env:
+          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+          MSIX_VERSION: ${{ inputs.version }}
+        run: |
+          $ver = ($env:MSIX_VERSION ?? '').Trim()
+          if ($ver -notmatch '^[1-9][0-9]*\.[0-9]+\.[0-9]+\.0$') {
+            Write-Error "Invalid Microsoft Store MSIX version '$ver'. Must match ^[1-9][0-9]*\.[0-9]+\.[0-9]+\.0$ (Major >= 1, Revision = 0, e.g. 1.1.2.0)."
+            exit 1
+          }
+
+          $missing = @()
+          if ([string]::IsNullOrWhiteSpace($env:MSSTORE_IDENTITY_NAME)) { $missing += 'MSSTORE_IDENTITY_NAME' }
+          if ([string]::IsNullOrWhiteSpace($env:MSSTORE_PUBLISHER)) { $missing += 'MSSTORE_PUBLISHER' }
+          if ([string]::IsNullOrWhiteSpace($env:MSSTORE_PUBLISHER_DISPLAY_NAME)) { $missing += 'MSSTORE_PUBLISHER_DISPLAY_NAME' }
+
+          if ($missing.Count -gt 0) {
+            Write-Error ("Missing required GitHub repository variable(s): " + ($missing -join ', ') + ". Configure them to match Partner Center Product Identity before building Store MSIX.")
+            exit 1
+          }
+
+          Write-Host "Validated Store MSIX version: $ver"
+          Write-Host "Identity Name: $($env:MSSTORE_IDENTITY_NAME)"
+          Write-Host "Publisher Display Name: $($env:MSSTORE_PUBLISHER_DISPLAY_NAME)"
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -40,10 +68,10 @@ jobs:
           MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
           MSIX_VERSION: ${{ inputs.version }}
         run: |
-          $idName = if ($env:MSSTORE_IDENTITY_NAME) { $env:MSSTORE_IDENTITY_NAME } else { 'hanzch84.DeskPane' }
-          $pub    = if ($env:MSSTORE_PUBLISHER) { $env:MSSTORE_PUBLISHER } else { 'CN=00000000-0000-0000-0000-000000000000' }
-          $pubDisp = if ($env:MSSTORE_PUBLISHER_DISPLAY_NAME) { $env:MSSTORE_PUBLISHER_DISPLAY_NAME } else { 'hanzch84' }
-          $ver    = if ($env:MSIX_VERSION) { $env:MSIX_VERSION } else { '0.1.2.0' }
+          $idName  = $env:MSSTORE_IDENTITY_NAME.Trim()
+          $pub     = $env:MSSTORE_PUBLISHER.Trim()
+          $pubDisp = $env:MSSTORE_PUBLISHER_DISPLAY_NAME.Trim()
+          $ver     = $env:MSIX_VERSION.Trim()
 
           $manifest = Get-Content packaging/msix/AppxManifest.xml -Raw -Encoding utf8
           $manifest = $manifest.Replace('__IDENTITY_NAME__', $idName)
